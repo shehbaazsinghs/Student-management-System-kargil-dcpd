@@ -207,4 +207,4 @@ Google's current Cloud Run container and secret configuration references: [Deplo
 - Add backups and monitoring before production use.
 
 ## CI
-GitHub Actions builds the frontend and validates backend JavaScript syntax on pushes and pull requests to `main`.
+GitHub Actions builds the frontend, syntax-checks backend source and test files, and runs the student schema validation tests on pushes and pull requests to `main`.
