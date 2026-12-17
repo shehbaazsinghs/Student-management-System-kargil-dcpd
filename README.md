@@ -30,10 +30,11 @@ PORT=5000
 CLIENT_ORIGIN=http://localhost:5173
 ```
 
-2. Start the backend:
+2. Start the backend. The API loads `.env` from the backend working directory, so copy the root values into `backend/.env` for manual development:
 
 ```bash
 cd backend
+cp ../.env .env
 npm ci
 npm run dev
 ```
@@ -118,7 +119,7 @@ Suggested test order: Health → Register Admin (once) → Login → List Studen
 - Root directory: `frontend`
 - Build command: `npm ci && npm run build`
 - Output directory: `dist`
-- Set `VITE_API_BASE_URL` only if the frontend is configured to use an absolute backend URL; otherwise configure a same-origin reverse proxy for `/api`. The provided frontend currently calls relative `/api` URLs, so a production host must proxy `/api/*` to the backend or the frontend must be updated to use the backend URL.
+- Set the build-time environment variable `VITE_API_BASE_URL` to the backend service URL (for example `https://your-api.onrender.com`). The frontend uses this value for all student and authentication API requests.
 - Add the deployed frontend URL to backend `CLIENT_ORIGIN`.
 
 After deploying, check `https://YOUR_BACKEND_HOST/api/health`, log in, and run the CRUD Postman requests against the deployed URL from another network/device.
