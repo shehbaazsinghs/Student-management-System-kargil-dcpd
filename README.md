@@ -14,7 +14,13 @@ A React + Vite frontend and Node.js + Express + MongoDB backend for student and 
 
 Requirements: Node.js 20+ and a MongoDB database (local MongoDB or MongoDB Atlas).
 
-1. In the repository root, create a private `.env` file (never commit it):
+1. In the repository root, copy the sample environment file and edit the private `.env` file (never commit it):
+
+```bash
+cp .env.example .env
+```
+
+
 
 ```env
 MONGO_URI=mongodb://127.0.0.1:27017/student_management
@@ -69,7 +75,7 @@ All endpoints use JSON.
 | PUT | `/api/students/:id` | Update student | Bearer JWT |
 | DELETE | `/api/students/:id` | Delete student | Bearer JWT |
 
-Student fields required by the current schema: `name`, `rollNumber`, `email`, `course`, and `semester`.
+Student fields required by the current schema: `name`, `rollNumber` (Student ID), `email`, `course`, `semester`, and `marks` (0–100).
 
 ## First admin setup
 
