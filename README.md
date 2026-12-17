@@ -1,125 +1,129 @@
-# Student Management System (MongoDB)
+# Student Management System — Kargil DCPD
 
-A GitHub- and GitHub Codespaces-ready full-stack application.
+A React + Vite frontend and Node.js + Express + MongoDB backend for student and attendance management.
 
-## Stack
-- Frontend: React + Vite
-- Backend: Node.js + Express
-- Database: MongoDB + Mongoose
-- Containers: Docker + Docker Compose
+## Technology
+- React 18 + Vite
+- Node.js 22 + Express
+- MongoDB + Mongoose
+- JWT admin authentication
+- Docker Compose
+- Postman API testing
 
-## Features
-- Dashboard with student count and course summary
-- Add, edit, search, and delete students
-- Form validation and API error messages
-- REST API with health endpoint
-- MongoDB persistence
-- Docker Compose for the full stack
+## Local setup (Node.js)
 
-## Run in GitHub Codespaces (recommended)
+Requirements: Node.js 20+ and a MongoDB database (local MongoDB or MongoDB Atlas).
 
-1. Upload this folder to a GitHub repository, or open the repository in Codespaces.
-2. In the Codespaces terminal, run:
+1. In the repository root, create a private `.env` file (never commit it):
 
-   ```bash
-   cp Backend/.env.example Backend/.env
-   docker compose up --build
-   ```
-
-3. Open the **Ports** tab:
-   - Port `5173` — frontend
-   - Port `5000` — backend API
-   - Port `27017` — MongoDB (keep private; it need not be forwarded)
-
-The frontend uses `/api` and Vite proxies API requests to the backend container.
-
-> If Docker is unavailable in your Codespace, use the manual setup below and connect to a MongoDB instance such as MongoDB Atlas.
-
-## Manual development (without Docker)
-
-You need Node.js 20+ and a MongoDB connection string.
-
-### Backend
-
-```bash
-cd Backend
-cp .env.example .env
-npm install
+```env
+MONGO_URI=mongodb://127.0.0.1:27017/student_management
+JWT_SECRET=replace-with-a-random-secret-at-least-32-characters
+ADMIN_SETUP_KEY=replace-with-a-long-random-setup-key
+PORT=5000
+CLIENT_ORIGIN=http://localhost:5173
 ```
 
-Edit `Backend/.env` and set `MONGODB_URI` to your local MongoDB or MongoDB Atlas URI. Then:
+2. Start the backend:
 
 ```bash
+cd backend
+npm ci
 npm run dev
 ```
 
-Backend listens on `http://localhost:5000`.
-
-### Frontend (new terminal)
+3. In another terminal, start the frontend:
 
 ```bash
-cd Frontend
-npm install
-npm run dev -- --host 0.0.0.0
+cd frontend
+npm ci
+npm run dev
 ```
 
-Open port `5173`. The Vite development server proxies `/api` to `http://localhost:5000`.
+4. Open http://localhost:5173. The Vite server proxies `/api` to `http://localhost:5000`.
 
-## API
+## Docker Compose
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/health` | API and database status |
-| GET | `/api/students` | List students; optional `?search=` |
-| GET | `/api/students/:id` | Get one student |
-| POST | `/api/students` | Create student |
-| PUT | `/api/students/:id` | Update student |
-| DELETE | `/api/students/:id` | Delete student |
+Create the same root `.env` file shown above. Then run from the repository root:
 
-Example student JSON:
-
-```json
-{
-  "name": "Aarav Sharma",
-  "email": "aarav@example.com",
-  "rollNumber": "KARGIL-001",
-  "course": "Computer Science",
-  "year": 2,
-  "phone": "9876543210"
-}
+```bash
+docker compose up --build
 ```
 
-## Project structure
+Open http://localhost:5173. The backend is at http://localhost:5000. MongoDB is internal to the Compose network and its port is not exposed publicly.
 
-```text
-student-management-system-mongodb/
-├── Backend/
-│   ├── src/
-│   │   ├── config/db.js
-│   │   ├── controllers/studentController.js
-│   │   ├── middleware/errorHandler.js
-│   │   ├── models/Student.js
-│   │   ├── routes/studentRoutes.js
-│   │   └── server.js
-│   ├── .env.example
-│   ├── Dockerfile
-│   └── package.json
-├── Frontend/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── style.css
-│   ├── index.html
-│   ├── nginx.conf
-│   ├── Dockerfile
-│   ├── package.json
-│   └── vite.config.js
-├── .dockerignore
-├── .gitignore
-└── compose.yaml
+For MongoDB Atlas with Docker Compose, change `MONGO_URI` in the root `.env` to the Atlas connection string. Do not include angle brackets or commit this file. Ensure the Atlas network access list allows the deployment host's outbound IP.
+
+## API endpoints
+
+All endpoints use JSON.
+
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| GET | `/api/health` | API/database health | No |
+| POST | `/api/auth/register` | Register first admin | Setup key |
+| POST | `/api/auth/login` | Obtain JWT | No |
+| GET | `/api/students` | List students | No |
+| GET | `/api/students/:id` | Read one student | No |
+| POST | `/api/students` | Create student | Bearer JWT |
+| PUT | `/api/students/:id` | Update student | Bearer JWT |
+| DELETE | `/api/students/:id` | Delete student | Bearer JWT |
+
+Student fields required by the current schema: `name`, `rollNumber`, `email`, `course`, and `semester`.
+
+## First admin setup
+
+Use Postman or curl after the backend and database are running:
+
+```bash
+curl -X POST http://localhost:5000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"replace-with-a-strong-password","setupKey":"YOUR_ADMIN_SETUP_KEY"}'
 ```
 
-## Notes
-- Change default credentials and secrets before deploying publicly.
-- `Backend/.env` is ignored by Git; commit `.env.example`, never real secrets.
-- For production, use managed MongoDB, HTTPS, authentication, authorization, rate limiting, and backups.
+Then call `POST /api/auth/login` with username/password and copy the returned `token`. Set it as a Bearer token for create, update, and delete requests.
+
+## Postman
+
+Import `postman/Student-Management-System.postman_collection.json`. Set collection variables:
+- `baseUrl`: backend URL, e.g. `http://localhost:5000`
+- `setupKey`: your configured admin setup key
+- `username` and `password`: admin credentials
+- `studentId`: populated automatically after create/login requests as applicable
+
+Suggested test order: Health → Register Admin (once) → Login → List Students → Create Student → Get Student → Update Student → Delete Student → List Students again. A successful test means the API returns the expected status and data; verify persistence by restarting the backend and reading the record again.
+
+## Cloud deployment checklist
+
+### MongoDB Atlas
+1. Create a free/shared cluster and database named `student_management`.
+2. Create a database user with a strong password.
+3. Configure Network Access to allow only the hosting provider's outbound IP range where possible.
+4. Copy the Node.js connection string and set it as `MONGO_URI` in the backend host's secret/environment settings.
+
+### Backend (Render, Railway, or AWS)
+- Root directory: `backend`
+- Build command: `npm ci`
+- Start command: `npm start`
+- Environment variables: `MONGO_URI`, `JWT_SECRET` (32+ random characters), `ADMIN_SETUP_KEY`, `CLIENT_ORIGIN` (your deployed frontend origin), and `NODE_ENV=production`.
+- Health check path: `/api/health`.
+
+### Frontend (Vercel or Netlify)
+- Root directory: `frontend`
+- Build command: `npm ci && npm run build`
+- Output directory: `dist`
+- Set `VITE_API_BASE_URL` only if the frontend is configured to use an absolute backend URL; otherwise configure a same-origin reverse proxy for `/api`. The provided frontend currently calls relative `/api` URLs, so a production host must proxy `/api/*` to the backend or the frontend must be updated to use the backend URL.
+- Add the deployed frontend URL to backend `CLIENT_ORIGIN`.
+
+After deploying, check `https://YOUR_BACKEND_HOST/api/health`, log in, and run the CRUD Postman requests against the deployed URL from another network/device.
+
+## Security and operational notes
+- Never commit `.env`, Atlas credentials, JWT secrets, or setup keys.
+- Rotate any secrets that were ever committed.
+- Use HTTPS for production.
+- CRUD write operations require an admin JWT. Public reads are retained by the existing application behavior.
+- Configure Atlas IP access narrowly; avoid permanent unrestricted access unless required by a hosting provider and understood.
+- Add backups and monitoring before production use.
+
+## CI
+GitHub Actions builds the frontend and validates backend JavaScript syntax on pushes and pull requests to `main`.
