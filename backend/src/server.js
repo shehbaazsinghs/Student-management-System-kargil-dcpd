@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
@@ -11,54 +10,64 @@ import attendanceRoutes from "./routes/attendanceRoutes.js";
 dotenv.config();
 
 const app = express();
+app.set("trust proxy", 1);
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-// Home API
-app.get("/", (req, res) => {
-    res.json({
-        message: "Student Management System Backend is Running!"
-    });
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error("Origin is not allowed by CORS"));
+  }
+}));
+app.use(express.json({ limit: "1mb" }));
+
+app.get("/", (_req, res) => {
+  res.json({ message: "Student Management System Backend is running" });
 });
 
-// Admin Authentication APIs
+app.get("/api/health", (_req, res) => {
+  const readyState = mongoose.connection.readyState;
+  res.status(readyState === 1 ? 200 : 503).json({
+    status: readyState === 1 ? "ok" : "unavailable",
+    database: readyState === 1 ? "connected" : "disconnected"
+  });
+});
+
 app.use("/api/auth", authRoutes);
-
-// Student Management APIs
 app.use("/api/students", studentRoutes);
-
-// Attendance Management APIs
 app.use("/api/attendance", attendanceRoutes);
 
-// Database configuration
-const PORT = process.env.PORT || 5000;
+app.use((err, _req, res, _next) => {
+  console.error(err.message);
+  res.status(err.status || 500).json({
+    message: err.status ? err.message : "Internal server error"
+  });
+});
+
+const PORT = Number(process.env.PORT) || 5000;
 const MONGO_URI = process.env.MONGO_URI;
 
-// Start server
 async function startServer() {
-    try {
-        if (!MONGO_URI) {
-            throw new Error("MONGO_URI is missing in .env file");
-        }
+  if (!MONGO_URI) throw new Error("MONGO_URI is required");
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error("JWT_SECRET must be configured with at least 32 characters");
+  }
 
-        if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET is missing in .env file");
-        }
+  await mongoose.connect(MONGO_URI);
+  console.log("MongoDB connected");
 
-        await mongoose.connect(MONGO_URI);
-
-        console.log("MongoDB Connected Successfully!");
-
-        app.listen(PORT, "0.0.0.0", () => {
-            console.log(`Server running on port ${PORT}`);
-        });
-
-    } catch (error) {
-        console.error("Backend Error:", error.message);
-        process.exit(1);
-    }
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server listening on port ${PORT}`);
+  });
 }
 
-startServer();
+startServer().catch((error) => {
+  console.error("Backend startup failed:", error.message);
+  process.exit(1);
+});

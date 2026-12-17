@@ -30,6 +30,12 @@ const studentSchema = new mongoose.Schema(
             type: Number,
             required: true,
             min: 1
+        },
+        marks: {
+            type: Number,
+            required: true,
+            min: 0,
+            max: 100
         }
     },
     { timestamps: true }

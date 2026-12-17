@@ -2,8 +2,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "./style.css";
 
-const API = "/api/students";
-const AUTH_API = "/api/auth";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+const API = `${API_BASE}/api/students`;
+const AUTH_API = `${API_BASE}/api/auth`;
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("token") || "");
@@ -26,6 +27,7 @@ function App() {
     email: "",
     course: "",
     semester: "",
+    marks: "",
   });
 
   const headers = {
@@ -209,6 +211,7 @@ function App() {
       email: "",
       course: "",
       semester: "",
+      marks: "",
     });
 
     setShowForm(true);
@@ -225,6 +228,7 @@ function App() {
       email: student.email || "",
       course: student.course || "",
       semester: student.semester ?? "",
+      marks: student.marks ?? "",
     });
 
     setShowForm(true);
@@ -691,7 +695,7 @@ function App() {
               required
             />
 
-            <label>Roll Number</label>
+            <label>Student ID (Roll Number)</label>
 
             <input
               value={formData.rollNumber}
@@ -708,6 +712,7 @@ function App() {
 
             <input
               type="email"
+              required
               value={formData.email}
               onChange={(e) =>
                 setFormData({ ...formData, email: e.target.value })
@@ -727,9 +732,25 @@ function App() {
             <label>Semester</label>
 
             <input
+              type="number"
+              min="1"
               value={formData.semester}
               onChange={(e) =>
                 setFormData({ ...formData, semester: e.target.value })
+              }
+              required
+            />
+
+            <label>Marks (0–100)</label>
+
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              value={formData.marks}
+              onChange={(e) =>
+                setFormData({ ...formData, marks: e.target.value })
               }
               required
             />
@@ -790,6 +811,7 @@ function StudentTable({
             <th>Course</th>
             <th>Email</th>
             <th>Semester</th>
+            <th>Marks</th>
             {!compact && <th>Actions</th>}
           </tr>
         </thead>
@@ -820,6 +842,8 @@ function StudentTable({
                   {student.semester}
                 </span>
               </td>
+
+              <td>{student.marks ?? "—"}</td>
 
               {!compact && (
                 <td>

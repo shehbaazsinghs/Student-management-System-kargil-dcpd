@@ -50,7 +50,11 @@ jobs:
         working-directory: backend
         run: npm ci
 
-      - name: Validate Backend
+      - name: Validate Backend JavaScript
         working-directory: backend
-        run: node --check src/server.js
+        run: find src test -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Test Backend Student Schema
+        working-directory: backend
+        run: npm test
 

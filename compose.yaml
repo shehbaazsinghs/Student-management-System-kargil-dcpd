@@ -1,8 +1,6 @@
-
 services:
   mongodb:
     image: mongo:7
-    container_name: student-mongodb
     restart: unless-stopped
     volumes:
       - mongo_data:/data/db
@@ -15,14 +13,13 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
-    container_name: student-backend
     restart: unless-stopped
-    env_file:
-      - ./backend/.env
     environment:
       PORT: 5000
-      MONGO_URI: mongodb://mongodb:27017/student_management
+      MONGO_URI: ${MONGO_URI:-mongodb://mongodb:27017/student_management}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in root .env}
+      ADMIN_SETUP_KEY: ${ADMIN_SETUP_KEY:?Set ADMIN_SETUP_KEY in root .env}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:5173}
       NODE_ENV: production
     depends_on:
       mongodb:
@@ -33,8 +30,6 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
-    container_name: student-frontend
     restart: unless-stopped
     depends_on:
       - backend
